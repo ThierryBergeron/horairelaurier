@@ -1,222 +1,91 @@
-//Quebec's statutory holidays (CNESST), as {"month-day": name}, month from 0.
-//Good Friday or Easter Monday is the employer's choice, so both are listed.
-var quebecHolidays = function(year){
-  //Easter Sunday, Gregorian calendar (Meeus/Jones/Butcher)
-  var a = year % 19, b = Math.floor(year / 100), c = year % 100;
-  var h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
-  var l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7;
-  var m = Math.floor((a + 11 * h + 22 * l) / 451);
-  var easter = h + l - 7 * m + 22; //day counted from March 1
+{
+const $=i=>document.getElementById(i),D=864e5;
+//nine-week rotation: for each weekday from Sunday, the two night numbers then the two day numbers
+const W=[[2,6,4,8],[2,7,5,9],[3,7,1,5],[4,8,1,6],[4,9,2,6],[5,9,3,8],[1,5,3,7]];
+const N={A:8,B:9,C:1,D:2,E:3,F:4,G:5,H:6,I:7},T=Object.keys(N);
+const MO='janvier février mars avril mai juin juillet août septembre octobre novembre décembre'.split(' ');
+const DA='dimanche lundi mardi mercredi jeudi vendredi samedi'.split(' ');
+const u=t=>new Date(t),dow=t=>u(t).getUTCDay(),dn=t=>u(t).getUTCDate(),mo=t=>u(t).getUTCMonth(),yr=t=>u(t).getUTCFullYear();
+const cap=s=>s[0].toUpperCase()+s.slice(1),nth=n=>n==1?'1er':n;
+const long=t=>DA[dow(t)]+' '+nth(dn(t))+' '+MO[mo(t)];
+//'n' night, 'd' day, 'o' off, for a date (UTC midnight, in ms) and a team letter.
+//Weeks are counted from December 31, 2017 without a break, so 53-week years do not shift them.
+const shift=(t,l)=>{const w=Math.floor((t-Date.UTC(2017,11,31))/(7*D)),v=((w+N[l])%9+9)%9+1,i=W[dow(t)].indexOf(v);return i<0?'o':i<2?'n':'d'};
+//Quebec's statutory holidays (CNESST); e is Easter Sunday, counted in days of March
+const holidays=y=>{
+ const a=y%19,b=Math.floor(y/100),c=y%100,h=(19*a+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30,l=(32+2*(b%4)+2*Math.floor(c/4)-h-c%4)%7,m=Math.floor((a+11*h+22*l)/451),e=h+l-7*m+22;
+ const mon=(m,d)=>Date.UTC(y,m,d+(8-dow(Date.UTC(y,m,d)))%7),f=(m,d)=>Date.UTC(y,m,d);
+ return [[f(0,1),'Jour de l’An'],[f(2,e-2),'Vendredi saint'],[f(2,e+1),'Lundi de Pâques'],[mon(4,18),'Journée des patriotes'],[f(5,24),'Fête nationale'],[f(6,dow(f(6,1))==0?2:1),'Fête du Canada'],[mon(8,1),'Fête du Travail'],[mon(9,8),'Action de grâces'],[f(11,25),'Noël']];
+};
+const hol=t=>(holidays(yr(t)).find(h=>h[0]==t)||[])[1];
+const L=new Date(),today=Date.UTC(L.getFullYear(),L.getMonth(),L.getDate());
+//the chosen team is kept in this browser
+let team='A',sel=today,ym=[yr(today),mo(today)],wk=today-dow(today)*D;
+try{const s=localStorage.getItem('equipe');if(N[s])team=s}catch(e){}
 
-  var days = {};
-  var add = function(month, day, name){
-    var date = new Date(year, month, day);
-    days[date.getMonth() + '-' + date.getDate()] = name;
-  };
-  //first Monday on or after that day
-  var monday = function(month, day){
-    return day + (8 - new Date(year, month, day).getDay()) % 7;
-  };
-  add(0, 1, "Jour de l'An");
-  add(2, easter - 2, "Vendredi saint");
-  add(2, easter + 1, "Lundi de Pâques");
-  add(4, monday(4, 18), "Journée nationale des patriotes"); //Monday before May 25
-  add(5, 24, "Fête nationale du Québec");
-  add(6, new Date(year, 6, 1).getDay() === 0 ? 2 : 1, "Fête du Canada");
-  add(8, monday(8, 1), "Fête du Travail");
-  add(9, monday(9, 8), "Action de grâces");
-  add(11, 25, "Noël");
-  return days;
+
+
+//weather in Gatineau, by date; without an answer from the service the page simply shows none
+const meteo={};
+const cloud='<path d="M7 17a4 4 0 0 1 .4-8 5.5 5.5 0 0 1 10.5 1.200A3.5 3.5 0 0 1 17.5 17z"/>',up='<path d="M7 13a4 4 0 0 1 .4-8 5.5 5.5 0 0 1 10.5 1.200A3.5 3.5 0 0 1 17.5 13z"/>';
+const SKY={
+ clear:['ensoleillé','<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.400M17.6 17.600L19 19M19 5l-1.4 1.400M6.4 17.600L5 19"/>'],
+ part:['partiellement nuageux','<path d="M8 6.500V4.500M3.5 8.500L5 9.500M12.5 8.500l1-1.3"/>'+cloud],
+ cloud:['nuageux',cloud],
+ fog:['brouillard',up+'<path d="M5 17h14M8 21h9"/>'],
+ rain:['pluie',up+'<path d="M8 17l-1 3M12.5 17l-1 3M17 17l-1 3"/>'],
+ ice:['pluie verglaçante',up+'<path d="M8 17l-1 3M17 17l-1 3M12 17v4M10.3 18l3.4 2M13.7 18l-3.4 2"/>'],
+ snow:['neige',up+'<path d="M8 17v.01M12 17v.01M16 17v.01M10 21v.01M14 21v.01M6 21v.01M18 21v.01" stroke-width="3"/>'],
+ storm:['orages',up+'<path d="M13 14l-3 4h4l-3 4"/>']
+};
+const sky=c=>c<2?'clear':c==2?'part':c==3?'cloud':c<50?'fog':[56,57,66,67].includes(c)?'ice':c<70||c>79&&c<83?'rain':c<90?'snow':'storm';
+const deg=n=>String(Math.round(n)||0).replace('-','−')+'°';
+const pic=m=>`<svg class="w" viewBox="0 0 24 24" aria-hidden="true">${SKY[m.k][1]}</svg>`;
+const say=m=>`${cap(SKY[m.k][0])}, maximum ${deg(m.hi)}, minimum ${deg(m.lo)}`;
+const loadMeteo=async()=>{
+ try{
+  const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=45.43&longitude=-75.71&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=America%2FToronto&past_days=7&forecast_days=16');
+  if(!r.ok)return;
+  const d=(await r.json()).daily;
+  d.time.forEach((t,i)=>{const c=d.weather_code[i],hi=d.temperature_2m_max[i],lo=d.temperature_2m_min[i];if([c,hi,lo].every(Number.isFinite))meteo[Date.parse(t)]={k:sky(c),hi,lo}});
+  draw();
+ }catch(e){}
 };
 
-var Calendar = {
-  today: function(){
-    return new Date();
-  }(),
-  monthArray: [],
-  init: function(year, month, date){
-    var self = this;
-    self.month = month || self.today.getMonth();
-    self.year = year || self.today.getFullYear();
-  },
-  //weeks since Sunday, December 31, 2017, where the 9-week rotation starts.
-  //Counted without a break, so years with 53 weeks do not shift it.
-  whatWeek: function(){
-    var self = this;
-    let firstDay = new Date (self.year, self.month, 1).getDay();
-    let firstSunday = Date.UTC(self.year, self.month, 1 - firstDay);
-    let weeks = Math.round((firstSunday - Date.UTC(2017, 11, 31)) / (7 * 86400000));
-    return ((weeks % 9) + 9) % 9;
-  },
-  weekArray: [[2,6,4,8],[2,7,5,9],[3,7,1,5],[4,8,1,6],[4,9,2,6],[5,9,3,8],[1,5,3,7]],
-    // 8A 9B 1C 2D 3E 4F 5G 6H 7I
-    // dim N:(2,6)DH  D:(4,8)FA
-    // lun N:(2,7)DI  D:(5,9)GB
-    // mar N:(3,7)EI  D:(1,5)CG
-    // mer N:(4,8)FA  D:(1,6)CH
-    // jeu N:(4,9)FB  D:(2,6)DH
-    // ven N:(5,9)GB  D:(3,8)EA
-    // sam N:(1,5)CG  D:(3,7)EI
+const draw=()=>{
+ const s=shift(sel,team);
+ $('teams').innerHTML=T.map(l=>`<button data-l="${l}" aria-pressed="${l==team}" aria-label="Équipe ${l}">${l}</button>`).join('');
+ const on=k=>T.filter(l=>shift(sel,l)==k),mate=on(s).find(l=>l!=team);
+ $('status').innerHTML=`<em class="${s}">${{n:'De nuit',d:'De jour',o:'En congé'}[s]}</em><span>${sel==today?'Aujourd’hui, '+long(sel):cap(long(sel))}${hol(sel)?' ('+hol(sel)+')':''}. ${s=='o'?`Jour : ${on('d').join(' et ')}. Nuit : ${on('n').join(' et ')}.`:`Avec l’équipe ${mate}.`}</span>`+(meteo[sel]?`<span id="meteo" role="img" aria-label="${say(meteo[sel])}" title="${say(meteo[sel])}">${pic(meteo[sel])}${deg(meteo[sel].hi)} / ${deg(meteo[sel].lo)}</span>`:'');
 
-    // [day-->[nightTeam, dayTeam]]
-  createCal: function(){
-    var self = this;
-    self.numberOfDays = new Date (self.year, self.month+1, 0).getDate();
-    self.firstDay = new Date (self.year, self.month, 1).getDay();
-    self.lastDayPrev = new Date (self.year, self.month, 0).getDate();
-    self.monthArray = [];
-    
-    var lastDayPrev = self.lastDayPrev,
-      nextDay = 1,
-      day = 1,
-      hasDays = true,
-      i = 0;
-    
-    while (hasDays){
-      self.monthArray[i]= [];
-    
-      for (let j = 0; j < 7; j++){
-        self.monthArray[i][j] = [];
-        if (i === 0){
-          if(j === self.firstDay){
-            self.monthArray[i][j].push(day++);
-            self.firstDay++;
-          } else {
-            self.monthArray[i][j].push(lastDayPrev + 1 - self.firstDay);
-            lastDayPrev++;
-          }
-        } else if (day <= self.numberOfDays){
-          self.monthArray[i][j].push(day++);
-        } else {
-          self.monthArray[i][j].push(nextDay++);
-          hasDays = false;
-        }
-        if (day > self.numberOfDays){
-          hasDays = false;
-        }
-        self.monthArray[i][j].push(self.weekArray[j])
-      } i++;
-    }
-  },
-  nextMonth: function(){
-    var self = this;
-    if (self.month === 11){
-      self.month = 0;
-      self.year ++;
-    } else {
-      self.month++;
-    }
-    self.createCal();
-    displayCal.call(self, self.letter);
-  },
-  prevMonth: function(){
-    var self = this;
-    if(self.month === 0){
-      self.month = 11;
-      self.year += -1;
-    } else {
-      self.month += -1;
-    }
-    self.createCal();
-    displayCal.call(self, self.letter);
-  },
-  changeLetter: function(arg){
-    var self = this;
-    self.letter = arg;
-    displayCal.call(self, self.letter);
-  }
-}
+ $('mt').textContent=cap(MO[ym[1]])+' '+ym[0];
+ const a=Date.UTC(ym[0],ym[1],1),z=Date.UTC(ym[0],ym[1]+1,0);
+ let h=DA.map(d=>`<i>${cap(d.slice(0,3))}</i>`).join('')+'<i></i>'.repeat(dow(a));
+ for(let t=a;t<=z;t+=D){
+  const k=shift(t,team),p=hol(t),l=t==a||dow(t)==0||shift(t-D,team)!=k,r=t==z||dow(t)==6||shift(t+D,team)!=k,name={n:'Nuit',d:'Jour',o:'Congé'}[k];
+  h+=`<button data-t="${t}" class="${k}${l?' L':''}${r?' R':''}${t==sel&&sel!=today?' sel':''}${t==today?' now':''}${p?' h':''}" aria-label="${long(t)}, ${name}${p?', '+p:''}"><b>${dn(t)}</b></button>`;
+ }
+ $('month').innerHTML=h;
 
-var displayCal = function(arg){
-  var self = this;
-  self.createCal();
-  var letter = arg || 101;
-  var monthName = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
-  var dayName = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
-  
-  document.querySelector("#month-title").innerHTML = monthName[self.month] + ' ' + self.year;
-  let table = document.querySelector("#table"),
-  row = [];
-  table.innerHTML = '';
-  let firstDay = new Date(self.year, self.month, 1).getDay();
-  let holidayList = [];
+ const days=[...Array(14).keys()].map(i=>wk+i*D),c=i=>i>6?' w2':i==6?' e':'';
+ $('all').innerHTML='<i></i>'+days.map((t,i)=>`<i class="${t==today?'now':''}${c(i)}">${cap(DA[dow(t)].slice(0,3))}<br>${dn(t)}${i==0||dn(t)==1?' '+MO[mo(t)].slice(0,3):''}</i>`).join('')+
+  (days.some(t=>meteo[t])?'<i></i>'+days.map((t,i)=>meteo[t]?`<i class="m${c(i)}" role="img" aria-label="${say(meteo[t])}" title="${say(meteo[t])}">${pic(meteo[t])}<b>${deg(meteo[t].hi)}</b>${deg(meteo[t].lo)}</i>`:`<i class="m${c(i)}"></i>`).join(''):'')+
+  T.map(l=>`<button data-l="${l}" class="${l==team?'me':''}" aria-label="Voir l’équipe ${l}">${l}</button>`+days.map((t,i)=>{const k=shift(t,l),x=i==0||shift(t-D,l)!=k,y=i==13||shift(t+D,l)!=k;return `<span class="${k}${x?' L':''}${y?' R':''}${c(i)}">${k=='o'?'':k=='n'?'N':'J'}</span>`}).join('')).join('');
 
-  //table week
-  for (var j = 0; j < self.monthArray.length; j++){
-    row[j] = table.insertRow(j);
-
-    //table days
-    for(var i = 0; i<=6; i++){
-      let cell = [];
-      cell[i] = row[j].insertCell(i);
-      cell[i].innerHTML = self.monthArray[j][i][0];
-
-      //prev-month, next-month CSS class Logic (lighen day number colors of previous and next month)
-      if(self.monthArray[j][i][0] > 10 && j < 1){
-        cell[i].className = 'prev-month';
-      } else if (self.monthArray[j][i][0] < 10 && j >= 4){
-        cell[i].className = 'next-month';
-      }
-
-      //current-day logic
-      if(self.monthArray[j][i][0] === self.today.getDate() && self.month === self.today.getMonth()){
-        if(j < 1 && self.monthArray[j][i][0] < 10){
-          cell[i].className = 'current-day';
-        }else if (self.monthArray[j][i][0] > 10 && j >= 4){
-          cell[i].className = 'current-day';
-        }else if (j >= 1 && j < 4){
-          cell[i].className = 'current-day';
-        }
-      }
-      function modulus(setletter){
-        return (j + setletter + self.whatWeek()) % 9 + 1;
-      }
-      //Whole Calendar Display
-      if(letter === 101){
-        // 8A 9B 1C 2D 3E 4F 5G 6H 7I
-        let add_letter_night = function (html){cell[i].insertAdjacentHTML('beforeend','<div class = "moon"></div><div class = "night-text">' + html + '</div>');};
-        let add_letter_day = function (html){cell[i].insertAdjacentHTML('beforeend','<div class = "sun"></div><div class = "day-text">' + html + '</div>');};
-        let teams = [['A',8],['B',9],['C',1],['D',2],['E',3],['F',4],['G',5],['H',6],['I',7]];
-        //letters of the two teams on a shift, by the same rule as the letter buttons below
-        let teams_on = function (number1, number2){
-          return teams.filter(function (team){
-            return modulus(team[1]) === number1 || modulus(team[1]) === number2;
-          }).map(function (team){ return team[0]; }).join(' ');
-        };
-        let shifts = self.monthArray[j][i][1];
-        add_letter_night(teams_on(shifts[0], shifts[1]));
-        add_letter_day(teams_on(shifts[2], shifts[3]));
-      } else {
-        //night class logic
-        if(self.monthArray[j][i][1][0] === (modulus(letter)) || self.monthArray[j][i][1][1] === (modulus(letter))){
-          cell[i].className = 'night';
-        }
-        //days class logic
-        if(self.monthArray[j][i][1][2] === (modulus(letter)) || self.monthArray[j][i][1][3] === (modulus(letter))){
-          cell[i].className = 'day';
-        }
-      }
-
-      //statutory holidays: day number in red, name listed under the calendar
-      let date = new Date(self.year, self.month, 1 - firstDay + j * 7 + i);
-      let holiday = quebecHolidays(date.getFullYear())[date.getMonth() + '-' + date.getDate()];
-      if(holiday){
-        cell[i].classList.add('holiday');
-        cell[i].title = holiday;
-        if(date.getMonth() === self.month){
-          holidayList.push(date.getDate() + ' ' + monthName[self.month].toLowerCase() + ' : ' + holiday);
-        }
-      }
-    }
-  }
-  document.querySelector("#holidays").innerHTML = holidayList.join('<br>');
-
-  //day name header (thead)
-  let header = table.createTHead();
-  let head = header.insertRow(0);
-  for(var k = 0; k<=6; k++){
-    let dayCell = [];
-    dayCell[k] = head.insertCell(k);
-    dayCell[k].innerHTML = dayName[k];
-  }
+ $('credit').hidden=!Object.keys(meteo).length;
+ $('ht').textContent=`Les prochains fériés de l’équipe ${team}`;
+ $('hol').innerHTML=[...holidays(yr(today)),...holidays(yr(today)+1)].filter(h=>h[0]>=today).slice(0,10).map(([t,n])=>{const k=shift(t,team);return `<li><div><b>${n}</b>${cap(long(t))} ${yr(t)}</div><em class="${k}">${{n:'Nuit',d:'Jour',o:'Congé'}[k]}</em></li>`}).join('');
+};
+const show=t=>{sel=t;ym=[yr(t),mo(t)];draw()};
+const month=k=>{const t=Date.UTC(ym[0],ym[1]+k,1);ym=[yr(t),mo(t)];draw()};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.l){team=b.dataset.l;try{localStorage.setItem('equipe',team)}catch(x){}const box=b.parentNode.id;draw();document.querySelector(`#${box} [data-l=${team}]`).focus({preventScroll:true})}
+ else if(b.dataset.t){sel=+b.dataset.t;draw();document.querySelector(`[data-t="${sel}"]`).focus({preventScroll:true})}
+ else if(b.id=='now')show(today);
+ else if(b.id=='pm')month(-1);else if(b.id=='nm')month(1);
+ else if(b.id=='pw'){wk-=7*D;draw()}else if(b.id=='nw'){wk+=7*D;draw()}
+});
+draw();
+loadMeteo();
 }

@@ -1,45 +1,31 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <title>Horaire Laurier</title>
-  <script src="JS/calendar.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.css" />
-  <link rel="stylesheet" type="text/css" href="CSS/style.css">
-  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="CSS/style.css">
+  <link rel="shortcut icon" href="/favicon.ico">
 </head>
 <body>
-  <div class="container">
-    <div class="control1">
-      <button onclick="Calendar.changeLetter(101)">Calendrier Complet</button>
-    </div>
-    <div class="control">
-      <button onclick="Calendar.changeLetter(8)">A</button>
-      <button onclick="Calendar.changeLetter(9)">B</button>
-      <button onclick="Calendar.changeLetter(1)">C</button>
-      <button onclick="Calendar.changeLetter(2)">D</button>
-      <button onclick="Calendar.changeLetter(3)">E</button>
-      <button onclick="Calendar.changeLetter(4)">F</button>
-      <button onclick="Calendar.changeLetter(5)">G</button>
-      <button onclick="Calendar.changeLetter(6)">H</button>
-      <button onclick="Calendar.changeLetter(7)">I</button>
-    </div>
-    <div class="calendar">
-      <header>
-        <h2 id="month-title"></h2>
-        <a class="btn-prev fontawesome-angle-left" onclick="Calendar.prevMonth()" href="#"></a>
-        <a class="btn-next fontawesome-angle-right" onclick="Calendar.nextMonth()" href="#"></a>
-      </header>
-      <table id="table">
-      </table>
-      <p id="holidays"></p>
-    </div>
-  </div>
-  
-  <script>
-    Calendar.init();
-    displayCal.call(Calendar);
-  </script>
+<header><div class="in"><h1>Horaire Laurier</h1><div id="teams" role="group" aria-label="Choisir une équipe"></div></div></header>
+<main>
+<div class="in">
+<div id="status" aria-live="polite"></div>
+<div id="two"><section>
+<div class="bar"><h2 id="mt"></h2><button class="t" id="now">Aujourd’hui</button><button id="pm" aria-label="Mois précédent">←</button><button id="nm" aria-label="Mois suivant">→</button></div>
+<div id="month"></div>
+<div id="key"><span><u class="d"></u>Jour</span><span><u class="n"></u>Nuit</span><span>Sans couleur : congé</span><span>Point : férié</span></div>
+</section>
+<section>
+<div class="bar"><h2>Toutes les équipes</h2><button id="pw" aria-label="Semaine précédente">←</button><button id="nw" aria-label="Semaine suivante">→</button></div>
+<div id="all"></div>
+<p id="credit" hidden>Météo à Gatineau : <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>), arrondie.</p>
+</section></div></div>
+<section class="band"><div class="in"><h2 id="ht"></h2><ul id="hol"></ul></div></section>
+</main>
+<footer><div class="in">Pour Pâques, l’employeur choisit le vendredi ou le lundi.</div></footer>
+<script src="JS/calendar.js"></script>
 </body>
 </html>
