@@ -132,6 +132,15 @@ table {
   border: 2px solid #00addf;
 }
 
+.calendar td.holiday,
+#holidays {
+  color: #c62828;
+}
+
+.calendar td.holiday {
+  font-weight: 600;
+}
+
 .current-day:after {
   text-decoration: underline;
 }
