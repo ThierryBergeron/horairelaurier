@@ -173,57 +173,16 @@ var displayCal = function(arg){
         // 8A 9B 1C 2D 3E 4F 5G 6H 7I
         let add_letter_night = function (html){cell[i].insertAdjacentHTML('beforeend','<div class = "moon"></div><div class = "night-text">' + html + '</div>');};
         let add_letter_day = function (html){cell[i].insertAdjacentHTML('beforeend','<div class = "sun"></div><div class = "day-text">' + html + '</div>');};
-        let current_letter1 = self.monthArray[j][i][1][0];
-        let current_letter2 = self.monthArray[j][i][1][1];
-        let current_letter3 = self.monthArray[j][i][1][2];
-        let current_letter4 = self.monthArray[j][i][1][3];
-        let array_letter_number1 = [8,9,1,2,3,4,5,6,7,8,9,1,2,3,4,5,6,7]
-        let array_pair = [['A F', 'A E'],['B G', 'B F'], ['C H', 'C G'], ['D I', 'D H'], ['A E','E I'],['B F', 'A F'],['C G', 'B G'],['D H', 'C H'],['E I', 'D I']]
-        for(var x = 0; x<=8; x++){   
-          if (modulus(array_letter_number1[x]) === (current_letter2 || current_letter1)){
-            if (modulus(array_letter_number1[x+5]) === (current_letter1 || current_letter2)){
-            add_letter_night(array_pair[x][0]);
-            } else {
-            add_letter_night(array_pair[x][1]);
-            }
-          }
+        let teams = [['A',8],['B',9],['C',1],['D',2],['E',3],['F',4],['G',5],['H',6],['I',7]];
+        //letters of the two teams on a shift, by the same rule as the letter buttons below
+        let teams_on = function (number1, number2){
+          return teams.filter(function (team){
+            return modulus(team[1]) === number1 || modulus(team[1]) === number2;
+          }).map(function (team){ return team[0]; }).join(' ');
         };
-        for(var y = 0; y<=8; y++){   
-          if (modulus(array_letter_number1[y]) === (current_letter3 || current_letter4)){
-            if (modulus(array_letter_number1[y+5]) === (current_letter3 || current_letter4)){
-            add_letter_day(array_pair[y][0]);
-            } else {
-            add_letter_day(array_pair[y][1]);
-            }
-          }
-        };/*
-        for(var y = 0; y<5; y++){
-          if (modulus(array_letter_number2[y]) === (current_letter2 || current_letter1)){
-            if (modulus(array_letter_number2[y+5]) === (current_letter1 || current_letter2)){
-            add_letter_night(array_pair[y][0]);
-            } else {
-            add_letter_night(array_pair[y][1]);
-            }
-          }       
-        };/*
-        for(var x = 0; x<4; x++){   
-          if (modulus(array_letter_number1[x]) === (current_letter3 || current_letter4)){
-            if (modulus(array_letter_number1[x+5]) === (current_letter3 || current_letter4)){
-            add_letter_day(array_pair[x][0]);
-            } else {
-            add_letter_day(array_pair[x][1]);
-            }
-          }
-        };
-        for(var y = 0; y<5; y++){
-          if (modulus(array_letter_number2[y]) === (current_letter3 || current_letter4)){
-            if (modulus(array_letter_number2[y+5]) === (current_letter3 || current_letter4)){
-            add_letter_day(array_pair[y][0]);
-            } else {
-            add_letter_day(array_pair[y][1]);
-            }
-          }          
-        };*/
+        let shifts = self.monthArray[j][i][1];
+        add_letter_night(teams_on(shifts[0], shifts[1]));
+        add_letter_day(teams_on(shifts[2], shifts[3]));
       } else {
         //night class logic
         if(self.monthArray[j][i][1][0] === (modulus(letter)) || self.monthArray[j][i][1][1] === (modulus(letter))){
